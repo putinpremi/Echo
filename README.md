@@ -45,7 +45,7 @@
   - **LRCLIB**, local `.lrc` sidecar files, embedded file lyrics tags, and YouTube Music plain lyrics fallback
 - **In-App Synced Lyrics View** — Word-level highlight sweep, click-any-line seek, live timing offset adjustments (`-0.25s` / `+0.25s`), refresh, and persistent lyrics caching.
 - **Floating Desktop Lyrics Overlay** (`lyrics.html`) — Transparent always-on-top mini lyrics bar with album-palette tinting, adjustable font scale and opacity, click-through mode, and offset controls.
-- **Verci Fullscreen Kinetic Stage** (`VerciStage.svelte`) — Three beat-reactive themes with fullscreen toggle, optional lockscreen clock header, and pure OLED dark mode:
+- **Fullscreen Kinetic Lyrics Stage** — Three custom beat-reactive themes with fullscreen toggle, optional lockscreen clock header, and pure OLED dark mode:
   - **Constellation** — 360° 2D star-node lyric field with collision avoidance and spring camera tracking.
   - **Editorial** — Dynamic mixed-typography kinetic cards with expressive emojis.
   - **Messages** — iOS-style chat bubbles with SVG tails, typing indicator animation, and smooth upward flow.
@@ -66,7 +66,7 @@
 - [ ] **Rust + Dart + Flutter UI Rewrite** — Replace the Svelte/WebView shell with a native Flutter UI bound directly to Echo's Rust audio/DSP/lyrics engine for higher frame stability, lower memory footprint, and custom shader visuals.
 - [ ] **10-Band / Parametric Equalizer & DSP Effects** — Per-band EQ presets, loudness normalization, gapless playback, and configurable crossfade.
 - [ ] **Playlists & Library Management** — Persistent saved playlists, liked tracks, play history, shuffle/repeat queue modes, and local SQLite library indexing.
-- [ ] **Shader-Powered Visualizers & More Verci Themes** — Custom GPU fragment-shader backgrounds and expanded kinetic typography themes in Flutter.
+- [ ] **Shader-Powered Visualizers & Expanded Kinetic Themes** — Custom GPU fragment-shader backgrounds and expanded kinetic typography themes in Flutter.
 - [ ] **Shortcuts & Release Installers** — Customizable global/in-app hotkeys and signed installers for Windows (`MSI` / `NSIS`), macOS, and Linux.
 
 ---
@@ -82,8 +82,7 @@ Echo/
 ├── src/                        # Current Svelte 5 + TypeScript frontend (migrating to Flutter)
 │   ├── App.svelte              # Main player UI, queue, visualizer & settings popovers
 │   ├── lib/
-│   │   ├── components/
-│   │   │   └── VerciStage.svelte
+│   │   ├── components/         # Fullscreen kinetic lyrics stage components
 │   │   ├── lyricsSync.ts       # Word/line sweep interpolation helpers
 │   │   └── playerApi.ts        # Tauri command & IPC channel wrappers
 │   └── windows/
