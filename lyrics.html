@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Echo Lyrics Overlay</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --accent-1: #e85cff;
+        --accent-2: #5ce1ff;
+        --card-opacity: 0.86;
+        --font-scale: 1;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent !important;
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+        user-select: none;
+      }
+
+      .lyrics-card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 16px 26px 14px;
+        border-radius: 20px;
+        background: rgba(12, 13, 24, var(--card-opacity));
+        backdrop-filter: blur(22px) saturate(150%);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow:
+          0 16px 40px rgba(0, 0, 0, 0.45),
+          0 0 28px rgba(124, 92, 255, 0.18);
+        transition: border-color 0.25s ease, box-shadow 0.16s ease;
+      }
+
+      .drag-bar {
+        position: absolute;
+        top: 6px;
+        left: 12px;
+        right: 12px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+        cursor: grab;
+      }
+
+      .lyrics-card:hover .drag-bar {
+        opacity: 1;
+      }
+
+      .drag-handle {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: rgba(255, 255, 255, 0.55);
+        pointer-events: none;
+      }
+
+      .quick-actions {
+        display: flex;
+        gap: 5px;
+      }
+
+      .pill-btn {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+        color: #eef1ff;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .pill-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .lines-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .active-line {
+        font-size: calc(25px * var(--font-scale));
+        font-weight: 700;
+        line-height: 1.24;
+        letter-spacing: -0.01em;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.28em;
+        min-height: 1.3em;
+      }
+
+      .word {
+        position: relative;
+        display: inline-block;
+        color: transparent;
+        background-image: linear-gradient(
+          90deg,
+          #ffffff 0%,
+          var(--accent-2) var(--p, 0%),
+          rgba(255, 255, 255, 0.34) var(--p, 0%),
+          rgba(255, 255, 255, 0.34) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        transform: translateY(var(--lift, 0px)) scale(var(--sc, 1));
+        text-shadow: 0 0 18px rgba(92, 225, 255, var(--glow, 0));
+        will-change: transform, background-image;
+      }
+
+      .next-line {
+        font-size: calc(14px * var(--font-scale));
+        font-weight: 500;
+        color: rgba(226, 232, 255, 0.45);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 92%;
+        min-height: 1.2em;
+      }
+
+      .empty-hint {
+        font-size: calc(15px * var(--font-scale));
+        color: rgba(220, 226, 250, 0.56);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="card" class="lyrics-card" data-tauri-drag-region>
+      <div class="drag-bar" data-tauri-drag-region>
+        <span class="drag-handle">⋮⋮ ECHO LYRICS</span>
+        <div class="quick-actions">
+          <button id="offset-back" class="pill-btn" title="Shift lyrics earlier (-250ms)">-0.25s</button>
+          <button id="offset-fwd" class="pill-btn" title="Shift lyrics later (+250ms)">+0.25s</button>
+          <button id="close-btn" class="pill-btn" title="Hide floating lyrics">✕</button>
+        </div>
+      </div>
+      <div id="lines-wrap" class="lines-wrap" data-tauri-drag-region>
+        <div id="active-line" class="active-line"></div>
+        <div id="next-line" class="next-line"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/windows/lyrics/lyrics.ts"></script>
+  </body>
+</html>

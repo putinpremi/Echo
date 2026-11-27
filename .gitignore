@@ -1,0 +1,28 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/*.exe
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & editor files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local runtime cache / database
+.echo-cache/
+*.db
+*.db-shm
+*.db-wal
