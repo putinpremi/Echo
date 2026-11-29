@@ -29,7 +29,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Setup Rust stable toolchain
@@ -45,6 +45,9 @@ jobs:
 
       - name: Type-check frontend
         run: npm run check
+
+      - name: Build frontend bundle
+        run: npm run build
 
       - name: Run Rust unit tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
