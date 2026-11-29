@@ -25,6 +25,7 @@ async function boot() {
     opacity: 0.86,
     clickThrough: false,
     offsetMs: 0,
+    provider: "auto",
   };
   let lyrics: LyricsTrack | null = null;
   let lastFramePosMs = 0;

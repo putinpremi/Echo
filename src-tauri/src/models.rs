@@ -36,6 +36,7 @@ pub struct PlaybackSnapshot {
     pub volume: f32,
     pub current_track: Option<TrackInfo>,
     pub sample_rate: u32,
+    pub audio_quality: Option<String>,
     pub ended_count: u64,
     pub playback_error: Option<String>,
 }

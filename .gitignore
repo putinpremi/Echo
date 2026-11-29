@@ -1,20 +1,25 @@
-# Dependencies & build outputs
+# Dependencies & frontend build outputs
 node_modules/
 dist/
 dist-ssr/
+.vite/
 *.local
 
-# Rust / Tauri build artifacts
+# Rust / Tauri build artifacts & CI release staging
 src-tauri/target/
 src-tauri/gen/
 src-tauri/binaries/*.exe
+release-assets/
+release-notes.md
 
-# Logs & OS files
+# Logs, caches & OS files
 *.log
 npm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+*.tmp
+*.bak
 
 # IDE & editor files
 .vscode/*

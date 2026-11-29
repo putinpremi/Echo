@@ -211,9 +211,42 @@ pub async fn resolve_lyrics_for_track(
     cache: &LyricsCacheManager,
     track: &TrackInfo,
     force_refresh: bool,
+    provider: Option<&str>,
 ) -> LyricsTrack {
     if track.is_demo || track.source == "demo" {
         return demo_synced_lyrics(track);
+    }
+
+    let selected = provider.unwrap_or("auto").trim().to_ascii_lowercase();
+    if selected != "auto" && !selected.is_empty() {
+        let fetched = match selected.as_str() {
+            "betterlyrics" => fetch_betterlyrics_ttml(client, track).await,
+            "lyricsplus" => fetch_lyricsplus_lyrics(client, track).await,
+            "netease" => fetch_netease_lyrics(client, track).await,
+            "lrclib" => fetch_lrclib_lyrics(client, track).await,
+            "ytm" => match track.source_id.as_deref() {
+                Some(video_id) => fetch_ytm_lyrics(client, track, video_id).await,
+                None => None,
+            },
+            _ => None,
+        };
+        if let Some(found) = fetched {
+            return found;
+        }
+        let label = match selected.as_str() {
+            "betterlyrics" => "BetterLyrics (Apple TTML)",
+            "lyricsplus" => "LyricsPlus",
+            "netease" => "NetEase",
+            "lrclib" => "LRCLIB",
+            "ytm" => "YouTube Music",
+            _ => "Selected Provider",
+        };
+        return LyricsTrack {
+            track_id: track.id.clone(),
+            sync_mode: String::from("none"),
+            source: format!("{label} (Not found)"),
+            lines: Vec::new(),
+        };
     }
 
     // 1. Local sidecar .lrc or embedded file lyrics tags
@@ -2203,7 +2236,7 @@ mod tests {
                     is_demo: false,
                     cached: false,
                 };
-                let resolved = resolve_lyrics_for_track(&client, &cache, &track, true).await;
+                let resolved = resolve_lyrics_for_track(&client, &cache, &track, true, None).await;
                 println!(
                     "Resolved [{title} / {artist}] => mode={} src={} lines={}",
                     resolved.sync_mode,

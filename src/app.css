@@ -1,35 +1,169 @@
+/* Apple Liquid Glass Design Tokens — Pure Neutral Smoked & Pearl Glass */
 :root {
   color-scheme: dark;
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  background-color: #09090f;
-  color: #f4f4f8;
+  --font-sans: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI Variable", system-ui, sans-serif;
+
+  /* Dark Obsidian Liquid Glass */
+  --bg-base: #06070a;
+  --bg-elevated: rgba(255, 255, 255, 0.055);
+  --bg-panel: rgba(20, 22, 27, 0.56);
+  --bg-popover: rgba(18, 20, 26, 0.90);
+  --bg-glass: rgba(255, 255, 255, 0.072);
+  --bg-glass-strong: rgba(255, 255, 255, 0.13);
+  --bg-glass-pill: rgba(255, 255, 255, 0.095);
+  --bg-card: rgba(255, 255, 255, 0.055);
+  --bg-card-hover: rgba(255, 255, 255, 0.105);
+
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-border-strong: rgba(255, 255, 255, 0.25);
+  --glass-highlight: rgba(255, 255, 255, 0.20);
+  --glass-shadow: 0 22px 48px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --glass-shadow-soft: 0 12px 30px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+  --glass-blur: blur(38px) saturate(165%);
+  --glass-blur-soft: blur(22px) saturate(145%);
+
+  --text-primary: rgba(255, 255, 255, 0.96);
+  --text-secondary: rgba(255, 255, 255, 0.66);
+  --text-muted: rgba(255, 255, 255, 0.42);
+
+  /* Pure Frosted Monochrome Accents — zero green, zero blue/purple */
+  --accent: rgba(255, 255, 255, 0.94);
+  --accent-contrast: #090a0d;
+  --accent-soft: rgba(255, 255, 255, 0.14);
+  --accent-border: rgba(255, 255, 255, 0.28);
+
+  --slider-track: rgba(255, 255, 255, 0.20);
+  --slider-fill: rgba(255, 255, 255, 0.95);
+
+  --danger-bg: rgba(255, 255, 255, 0.08);
+  --danger-text: rgba(255, 255, 255, 0.9);
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Apple Pearl Liquid Glass */
+  --bg-base: #eceef2;
+  --bg-elevated: rgba(255, 255, 255, 0.62);
+  --bg-panel: rgba(255, 255, 255, 0.68);
+  --bg-popover: rgba(252, 252, 254, 0.92);
+  --bg-glass: rgba(255, 255, 255, 0.64);
+  --bg-glass-strong: rgba(255, 255, 255, 0.86);
+  --bg-glass-pill: rgba(255, 255, 255, 0.72);
+  --bg-card: rgba(255, 255, 255, 0.58);
+  --bg-card-hover: rgba(255, 255, 255, 0.82);
+
+  --glass-border: rgba(255, 255, 255, 0.86);
+  --glass-border-strong: rgba(18, 20, 26, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.96);
+  --glass-shadow: 0 18px 42px rgba(15, 18, 28, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --glass-shadow-soft: 0 10px 26px rgba(15, 18, 28, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+
+  --glass-blur: blur(34px) saturate(160%);
+  --glass-blur-soft: blur(20px) saturate(140%);
+
+  --text-primary: #141519;
+  --text-secondary: rgba(20, 21, 25, 0.66);
+  --text-muted: rgba(20, 21, 25, 0.44);
+
+  /* Crisp Obsidian Frosted Primary on Pearl Glass */
+  --accent: #18191e;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(20, 21, 25, 0.08);
+  --accent-border: rgba(20, 21, 25, 0.20);
+
+  --slider-track: rgba(20, 21, 25, 0.15);
+  --slider-fill: #18191e;
+
+  --danger-bg: rgba(20, 21, 25, 0.08);
+  --danger-text: #141519;
+}
+
+/* Low-End Smooth Mode (Off by default): disables GPU blur & heavy elevation */
+:root[data-low-end="true"] {
+  --glass-blur: none;
+  --glass-blur-soft: none;
+  --glass-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  --glass-shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.14);
+  --bg-panel: #131519;
+  --bg-popover: #17191f;
+  --bg-glass: #1a1c21;
+  --bg-glass-strong: #23262d;
+  --bg-card: #17191e;
+  --bg-card-hover: #21242b;
+}
+
+:root[data-theme="light"][data-low-end="true"] {
+  --bg-panel: #f6f7f9;
+  --bg-popover: #ffffff;
+  --bg-glass: #ffffff;
+  --bg-glass-strong: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #eef0f4;
+  --glass-border: rgba(18, 20, 26, 0.10);
+}
+
+:where(button) {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
   padding: 0;
+  cursor: pointer;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
 body,
 #app {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
-  background: radial-gradient(circle at 20% 15%, #16152b 0%, #09090f 65%);
+  overscroll-behavior: none;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  user-select: none;
 }
 
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  border: none;
-  background: none;
+/* Reusable Apple Liquid Glass surface utility */
+.liquid-glass {
+  background: var(--bg-panel);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
 }
 
+.liquid-glass-pill {
+  background: var(--bg-glass-pill);
+  backdrop-filter: var(--glass-blur-soft);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-soft);
+}
+
+/* Clean macOS / iOS-style custom range inputs (zero browser blue) */
+input[type="range"] {
+  accent-color: var(--slider-fill);
+}
+
+/* Thin monochrome translucent scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -37,6 +171,16 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--glass-border-strong);
   border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+:root[data-low-end="true"] *,
+:root[data-low-end="true"] *::before,
+:root[data-low-end="true"] *::after {
+  transition-duration: 0.01ms !important;
 }

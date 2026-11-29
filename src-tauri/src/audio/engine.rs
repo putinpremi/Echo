@@ -11,7 +11,12 @@ use cpal::{FromSample, SampleFormat, SizedSample, Stream, StreamConfig};
 use ringbuf::traits::{Consumer, Observer, Producer, Split};
 use ringbuf::{HeapCons, HeapProd, HeapRb};
 use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{DecoderOptions, CODEC_TYPE_NULL};
+use symphonia::core::codecs::{
+    CodecType, DecoderOptions, CODEC_TYPE_AAC, CODEC_TYPE_ALAC, CODEC_TYPE_FLAC, CODEC_TYPE_MP3,
+    CODEC_TYPE_NULL, CODEC_TYPE_OPUS, CODEC_TYPE_PCM_F32LE, CODEC_TYPE_PCM_F64LE,
+    CODEC_TYPE_PCM_S16BE, CODEC_TYPE_PCM_S16LE, CODEC_TYPE_PCM_S24BE, CODEC_TYPE_PCM_S24LE,
+    CODEC_TYPE_PCM_S32BE, CODEC_TYPE_PCM_S32LE, CODEC_TYPE_PCM_U8, CODEC_TYPE_VORBIS,
+};
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::{FormatOptions, SeekMode, SeekTo};
 use symphonia::core::io::{MediaSource, MediaSourceStream};
@@ -63,6 +68,7 @@ pub struct SharedAudioState {
     pub ended_count: AtomicU64,
     pub decoder_finished: AtomicBool,
     pub sample_rate: AtomicU32,
+    pub audio_quality: Mutex<Option<String>>,
     pub current_track: Mutex<Option<TrackInfo>>,
     pub playback_error: Mutex<Option<String>>,
     pub stream_broken: AtomicBool,
@@ -93,6 +99,7 @@ impl SharedAudioState {
             volume: f32::from_bits(self.volume_bits.load(Ordering::Relaxed)),
             current_track: self.current_track.lock().ok().and_then(|g| g.clone()),
             sample_rate: self.sample_rate.load(Ordering::Relaxed),
+            audio_quality: self.audio_quality.lock().ok().and_then(|g| g.clone()),
             ended_count: self.ended_count.load(Ordering::Relaxed),
             playback_error: self.playback_error.lock().ok().and_then(|g| g.clone()),
         }
@@ -142,6 +149,7 @@ impl AudioEngine {
             ended_count: AtomicU64::new(0),
             decoder_finished: AtomicBool::new(false),
             sample_rate: AtomicU32::new(sample_rate),
+            audio_quality: Mutex::new(None),
             current_track: Mutex::new(None),
             playback_error: Mutex::new(None),
             stream_broken: AtomicBool::new(false),
@@ -592,9 +600,60 @@ struct FileSourceState {
     decoder: Box<dyn symphonia::core::codecs::Decoder>,
     track_id: u32,
     src_channels: usize,
+    codec_name: &'static str,
+    is_lossless: bool,
+    src_sample_rate: u32,
+    bits_per_sample: Option<u32>,
     resampler: StereoResampler,
     pending_stereo: Vec<f32>,
     pending_offset: usize,
+}
+
+impl FileSourceState {
+    fn honest_quality_label(&self, is_local: bool) -> String {
+        let sr_khz = format!("{:.1} kHz", self.src_sample_rate as f32 / 1000.0);
+        if self.is_lossless {
+            let hi_res = self.bits_per_sample.unwrap_or(16) >= 24 || self.src_sample_rate > 48_000;
+            let tier = if hi_res { "Lossless Hi-Res" } else { "Lossless" };
+            match self.bits_per_sample {
+                Some(b) => format!("{} · {b}-bit / {sr_khz} ({tier})", self.codec_name),
+                None => format!("{} · {sr_khz} ({tier})", self.codec_name),
+            }
+        } else {
+            let origin = if is_local { "Lossy" } else { "YouTube Stream · Lossy" };
+            format!("{} · {sr_khz} ({origin})", self.codec_name)
+        }
+    }
+}
+
+fn describe_symphonia_codec(codec: CodecType, ext_hint: Option<&str>) -> (&'static str, bool) {
+    match codec {
+        CODEC_TYPE_FLAC => ("FLAC", true),
+        CODEC_TYPE_ALAC => ("ALAC", true),
+        CODEC_TYPE_PCM_S16LE
+        | CODEC_TYPE_PCM_S16BE
+        | CODEC_TYPE_PCM_S24LE
+        | CODEC_TYPE_PCM_S24BE
+        | CODEC_TYPE_PCM_S32LE
+        | CODEC_TYPE_PCM_S32BE
+        | CODEC_TYPE_PCM_F32LE
+        | CODEC_TYPE_PCM_F64LE
+        | CODEC_TYPE_PCM_U8 => ("PCM / WAV", true),
+        CODEC_TYPE_AAC => ("AAC", false),
+        CODEC_TYPE_MP3 => ("MP3", false),
+        CODEC_TYPE_OPUS => ("Opus", false),
+        CODEC_TYPE_VORBIS => ("Ogg Vorbis", false),
+        _ => match ext_hint.map(|e| e.to_ascii_lowercase()).as_deref() {
+            Some("flac") => ("FLAC", true),
+            Some("wav") => ("WAV", true),
+            Some("alac") => ("ALAC", true),
+            Some("m4a") | Some("aac") => ("AAC", false),
+            Some("mp3") => ("MP3", false),
+            Some("opus") => ("Opus", false),
+            Some("ogg") => ("Ogg Vorbis", false),
+            _ => ("Compressed Audio", false),
+        },
+    }
 }
 
 struct DemoSynthState {
@@ -729,12 +788,17 @@ fn open_media_source(
         .make(&codec_params, &DecoderOptions::default())
         .map_err(|e| format!("Failed to create audio decoder: {e}"))?;
 
+    let (codec_name, is_lossless) = describe_symphonia_codec(codec_params.codec, ext_hint);
     let state = FileSourceState {
         path,
         format,
         decoder,
         track_id,
         src_channels,
+        codec_name,
+        is_lossless,
+        src_sample_rate,
+        bits_per_sample: codec_params.bits_per_sample,
         resampler: StereoResampler::new(src_sample_rate, out_sample_rate),
         pending_stereo: Vec::new(),
         pending_offset: 0,
@@ -807,10 +871,14 @@ fn decoder_thread_loop(
                             if track.duration_ms == 0 && probed_dur > 0 {
                                 track.duration_ms = probed_dur;
                             }
+                            let quality = file_state.honest_quality_label(track.source == "local");
                             shared.duration_ms.store(track.duration_ms, Ordering::Relaxed);
                             shared.frames_played.store(0, Ordering::Relaxed);
                             shared.seek_base_ms.store(0, Ordering::Relaxed);
                             shared.decoder_finished.store(false, Ordering::Relaxed);
+                            if let Ok(mut guard) = shared.audio_quality.lock() {
+                                *guard = Some(quality);
+                            }
                             if let Ok(mut guard) = shared.current_track.lock() {
                                 *guard = Some(track);
                             }
@@ -843,10 +911,14 @@ fn decoder_thread_loop(
                             if track.duration_ms == 0 && probed_dur > 0 {
                                 track.duration_ms = probed_dur;
                             }
+                            let quality = file_state.honest_quality_label(false);
                             shared.duration_ms.store(track.duration_ms, Ordering::Relaxed);
                             shared.frames_played.store(0, Ordering::Relaxed);
                             shared.seek_base_ms.store(0, Ordering::Relaxed);
                             shared.decoder_finished.store(false, Ordering::Relaxed);
+                            if let Ok(mut guard) = shared.audio_quality.lock() {
+                                *guard = Some(quality);
+                            }
                             if let Ok(mut guard) = shared.current_track.lock() {
                                 *guard = Some(track);
                             }
@@ -868,10 +940,17 @@ fn decoder_thread_loop(
                 }
                 EngineCommand::LoadDemo { track, autoplay, ack } => {
                     let total_samples = (track.duration_ms.max(1000) * out_sample_rate as u64) / 1000;
+                    let quality = format!(
+                        "Synthesized Demo · {:.1} kHz",
+                        out_sample_rate as f32 / 1000.0
+                    );
                     shared.duration_ms.store(track.duration_ms, Ordering::Relaxed);
                     shared.frames_played.store(0, Ordering::Relaxed);
                     shared.seek_base_ms.store(0, Ordering::Relaxed);
                     shared.decoder_finished.store(false, Ordering::Relaxed);
+                    if let Ok(mut guard) = shared.audio_quality.lock() {
+                        *guard = Some(quality);
+                    }
                     if let Ok(mut guard) = shared.current_track.lock() {
                         *guard = Some(track);
                     }
@@ -946,6 +1025,9 @@ fn decoder_thread_loop(
                     shared.frames_played.store(0, Ordering::Relaxed);
                     shared.seek_base_ms.store(0, Ordering::Relaxed);
                     shared.decoder_finished.store(false, Ordering::Relaxed);
+                    if let Ok(mut guard) = shared.audio_quality.lock() {
+                        *guard = None;
+                    }
                     rb_prod = fresh_ring_buffer(out_sample_rate, &mut swap_prod);
                     continue;
                 }

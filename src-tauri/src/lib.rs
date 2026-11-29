@@ -72,9 +72,16 @@ fn spawn_lyrics_refresh(app: AppHandle, state: &AppState, track: TrackInfo) {
     let lyrics_cache = Arc::clone(&state.lyrics_cache);
     let current_lyrics = Arc::clone(&state.current_lyrics);
     let engine = Arc::clone(&state.engine);
+    let provider = state
+        .lyrics_config
+        .lock()
+        .map(|g| g.provider.clone())
+        .unwrap_or_else(|_| String::from("auto"));
 
     tauri::async_runtime::spawn(async move {
-        let resolved = resolve_lyrics_for_track(&http, &lyrics_cache, &track, false).await;
+        let resolved =
+            resolve_lyrics_for_track(&http, &lyrics_cache, &track, false, Some(provider.as_str()))
+                .await;
         // Drop stale resolution if user already switched to another track
         let still_current = engine
             .snapshot()
@@ -120,8 +127,23 @@ async fn fetch_lyrics(
     app: AppHandle,
     state: State<'_, AppState>,
     track: TrackInfo,
+    provider: Option<String>,
 ) -> Result<LyricsTrack, String> {
-    let resolved = resolve_lyrics_for_track(&state.http, &state.lyrics_cache, &track, true).await;
+    let chosen = provider.unwrap_or_else(|| {
+        state
+            .lyrics_config
+            .lock()
+            .map(|g| g.provider.clone())
+            .unwrap_or_else(|_| String::from("auto"))
+    });
+    let resolved = resolve_lyrics_for_track(
+        &state.http,
+        &state.lyrics_cache,
+        &track,
+        true,
+        Some(chosen.as_str()),
+    )
+    .await;
     if let Ok(mut guard) = state.current_lyrics.lock() {
         *guard = Some(resolved.clone());
     }

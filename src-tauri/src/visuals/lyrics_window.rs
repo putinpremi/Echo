@@ -9,6 +9,12 @@ pub struct LyricsConfig {
     pub opacity: f32,
     pub click_through: bool,
     pub offset_ms: i64,
+    #[serde(default = "default_lyrics_provider")]
+    pub provider: String,
+}
+
+fn default_lyrics_provider() -> String {
+    String::from("auto")
 }
 
 impl Default for LyricsConfig {
@@ -19,6 +25,7 @@ impl Default for LyricsConfig {
             opacity: 0.86,
             click_through: false,
             offset_ms: 0,
+            provider: default_lyrics_provider(),
         }
     }
 }

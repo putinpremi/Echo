@@ -21,6 +21,7 @@ export interface PlaybackSnapshot {
   volume: number;
   currentTrack: TrackInfo | null;
   sampleRate: number;
+  audioQuality: string | null;
   endedCount: number;
   playbackError: string | null;
 }
@@ -107,4 +108,5 @@ export interface LyricsConfig {
   opacity: number;
   clickThrough: boolean;
   offsetMs: number;
+  provider: string;
 }

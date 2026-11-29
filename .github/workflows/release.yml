@@ -1,0 +1,140 @@
+name: Build & Release Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Build Echo (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Type-check frontend
+        run: npm run check
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Tauri Windows release & installer
+        run: npm run tauri build
+
+      - name: Prepare release metadata, changelog & assets
+        id: meta
+        shell: pwsh
+        run: |
+          $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
+          $version = $pkg.version
+          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+
+          if ($env:GITHUB_REF -like "refs/tags/*") {
+            $tag = $env:GITHUB_REF_NAME
+            $releaseName = "Echo $tag"
+          } else {
+            $tag = "v$version-b$env:GITHUB_RUN_NUMBER"
+            $releaseName = "Echo v$version (Build #$env:GITHUB_RUN_NUMBER)"
+          }
+
+          $prevTag = git describe --tags --abbrev=0 --exclude="$tag" 2>$null
+          if ($LASTEXITCODE -eq 0 -and $prevTag) {
+            $changes = git log "$prevTag..HEAD" --pretty=format:"- %s (%h)"
+          } else {
+            $changes = git log -n 10 --pretty=format:"- %s (%h)"
+          }
+          if (-not $changes) {
+            $changesText = "- Automated release build from commit ``$shortSha``"
+          } else {
+            $changesText = ($changes -join "`n")
+          }
+
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+
+          $standaloneExe = "src-tauri/target/release/echo.exe"
+          if (Test-Path $standaloneExe) {
+            Copy-Item $standaloneExe "release-assets/Echo-$tag-portable-x64.exe" -Force
+          }
+
+          Get-ChildItem "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName "release-assets/$($_.Name)" -Force
+          }
+
+          Get-ChildItem "src-tauri/target/release/bundle/msi" -Filter "*.msi" -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName "release-assets/$($_.Name)" -Force
+          }
+
+          $assetList = (Get-ChildItem "release-assets" | ForEach-Object {
+            $mb = [math]::Round($_.Length / 1MB, 2)
+            "- ``$($_.Name)`` ($mb MB)"
+          }) -join "`n"
+          if (-not $assetList) {
+            $assetList = "- Release binaries generated cleanly"
+          }
+
+          $notes = @(
+            "## Echo Desktop ($tag)"
+            ""
+            "Built automatically on Windows x64 from commit ``$shortSha`` (``$env:GITHUB_REF_NAME``)."
+            ""
+            "### Changes in this build"
+            $changesText
+            ""
+            "### Downloads"
+            $assetList
+            ""
+            "> **Portable ``.exe``**: Run ``Echo-$tag-portable-x64.exe`` directly with no installation required."
+            "> **Installer**: Use the ``*-setup.exe`` or ``*.msi`` package for Start Menu & desktop shortcuts."
+          ) -join "`n"
+
+          Set-Content -Path "release-notes.md" -Value $notes -Encoding UTF8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_name=$releaseName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echo-${{ steps.meta.outputs.tag }}-windows-x64
+          path: release-assets/*
+          retention-days: 30
+
+      - name: Create GitHub Release & Tag
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.release_name }}
+          body_path: release-notes.md
+          files: release-assets/*
+          prerelease: false
+          make_latest: true

@@ -123,8 +123,8 @@ export function getCurrentLyrics(): Promise<LyricsTrack | null> {
   return invoke<LyricsTrack | null>("get_current_lyrics");
 }
 
-export function fetchLyrics(track: TrackInfo): Promise<LyricsTrack> {
-  return invoke<LyricsTrack>("fetch_lyrics", { track });
+export function fetchLyrics(track: TrackInfo, provider?: string): Promise<LyricsTrack> {
+  return invoke<LyricsTrack>("fetch_lyrics", { track, provider: provider ?? null });
 }
 
 export function getLyricsConfig(): Promise<LyricsConfig> {

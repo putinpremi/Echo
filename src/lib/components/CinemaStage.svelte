@@ -3,10 +3,10 @@
   import { findActiveLineIndex, wordSweepProgress } from "../lyricsSync";
   import type { ColorPalette, LyricLine, LyricWord, LyricsTrack, TrackInfo } from "../types";
 
-  export type VerciTheme = "constellation" | "editorial" | "messages";
+  export type CinemaTheme = "constellation" | "editorial" | "messages";
 
   interface Props {
-    theme: VerciTheme;
+    theme: CinemaTheme;
     lyrics: LyricsTrack | null;
     track: TrackInfo | null;
     coverUrl: string;
@@ -20,7 +20,7 @@
     isFullscreen: boolean;
     showClock: boolean;
     oledDark: boolean;
-    onThemeChange: (t: VerciTheme) => void;
+    onThemeChange: (t: CinemaTheme) => void;
     onOffsetDelta: (delta: number) => void;
     onResetOffset: () => void;
     onToggleFullscreen: () => void;
@@ -547,23 +547,23 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="verci-root"
+  class="cinema-root"
   class:oled-dark={oledDark}
-  style={`--v-c1: ${palette.hexes[0] ?? "#e85cff"}; --v-c2: ${palette.hexes[1] ?? "#5ce1ff"}`}
+  style={`--v-c1: ${palette.hexes[0] ?? "#f5f5f7"}; --v-c2: ${palette.hexes[1] ?? "#c7c7cc"}`}
   onmousemove={() => (dockVisible = true)}
 >
   <!-- Atmospheric wallpaper/album backdrop -->
   {#if !oledDark}
     <div
-      class="verci-bg-art"
+      class="cinema-bg-art"
       style={`background-image: url("${coverUrl}"); opacity: ${0.26 + bass * 0.14}`}
     ></div>
   {/if}
-  <div class="verci-vignette"></div>
+  <div class="cinema-vignette"></div>
 
   <!-- Optional lockscreen-style clock like video1 & video3 -->
   {#if showClock}
-    <div class="verci-clock">
+    <div class="cinema-clock">
       <div class="clock-date">{dateStr}</div>
       <div class="clock-time">{clockStr}</div>
     </div>
@@ -577,9 +577,9 @@
   {:else if theme === "editorial"}
     <div class="editorial-stage">
       {#if !lyrics || lyrics.lines.length === 0}
-        <p class="verci-empty">No synced lyrics loaded for this track yet.</p>
+        <p class="cinema-empty">No synced lyrics loaded for this track yet.</p>
       {:else if lyrics.syncMode === "plain"}
-        <p class="verci-empty">Track has plain lyrics only — try Refresh for word-sync.</p>
+        <p class="cinema-empty">Track has plain lyrics only — try Refresh for word-sync.</p>
       {:else if activeEditorialWords.length === 0}
         <div class="editorial-wait" style={`transform: scale(${1 + beat * 0.18})`}>✦</div>
       {:else}
@@ -711,12 +711,12 @@
     </div>
   {/if}
 
-  <!-- VERCI MINIMAL FLOATING BOTTOM DOCK -->
-  <div class="verci-dock-wrap" class:hidden={!dockVisible && !settingsOpen}>
+  <!-- CINEMA MINIMAL FLOATING BOTTOM DOCK -->
+  <div class="cinema-dock-wrap" class:hidden={!dockVisible && !settingsOpen}>
     {#if settingsOpen}
-      <div class="verci-popover">
+      <div class="cinema-popover">
         <div class="vp-row">
-          <strong>Verci Stage</strong>
+          <strong>Cinema Stage</strong>
           <button type="button" class="vp-chip" onclick={onExit}>Exit to Echo</button>
         </div>
         <div class="vp-row">
@@ -742,7 +742,7 @@
       </div>
     {/if}
 
-    <div class="verci-dock">
+    <div class="cinema-dock">
       <div class="vd-track">
         <img src={coverUrl} alt="" class="vd-art" referrerpolicy="no-referrer" />
         <div class="vd-meta">
@@ -776,16 +776,29 @@
       </div>
 
       <div class="vd-actions">
-        <button type="button" class="vd-icon" onclick={onToggleFullscreen} title="Toggle Fullscreen">
-          {isFullscreen ? "⤡" : "⛶"}
+        <button type="button" class="vd-icon" onclick={onToggleFullscreen} title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+          {#if isFullscreen}
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" />
+            </svg>
+          {:else}
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          {/if}
         </button>
         <button
           type="button"
           class="vd-icon"
+          class:active={settingsOpen}
           onclick={() => (settingsOpen = !settingsOpen)}
-          title="Verci Settings"
+          title="Stage Settings"
+          aria-label="Stage Settings"
         >
-          ⚙
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
         </button>
         <button type="button" class="vd-hide" onclick={onExit} title="Back to Echo Player">
           Exit
@@ -796,7 +809,7 @@
 </div>
 
 <style>
-  .verci-root {
+  .cinema-root {
     position: relative;
     width: 100%;
     height: 100%;
@@ -809,11 +822,11 @@
     border-radius: 14px;
   }
 
-  .verci-root.oled-dark {
+  .cinema-root.oled-dark {
     background: #000000;
   }
 
-  .verci-bg-art {
+  .cinema-bg-art {
     position: absolute;
     inset: -12%;
     background-size: cover;
@@ -823,18 +836,18 @@
     pointer-events: none;
   }
 
-  .verci-vignette {
+  .cinema-vignette {
     position: absolute;
     inset: 0;
     background: radial-gradient(circle at center, rgba(6, 6, 12, 0.35), rgba(4, 4, 8, 0.88));
     pointer-events: none;
   }
 
-  .oled-dark .verci-vignette {
+  .oled-dark .cinema-vignette {
     display: none;
   }
 
-  .verci-clock {
+  .cinema-clock {
     position: absolute;
     top: 28px;
     left: 50%;
@@ -859,7 +872,7 @@
     letter-spacing: -0.03em;
   }
 
-  .verci-empty {
+  .cinema-empty {
     position: relative;
     z-index: 3;
     color: rgba(255, 255, 255, 0.55);
@@ -960,8 +973,8 @@
   }
 
   .ed-word.current.ed-pill {
-    background: linear-gradient(135deg, var(--v-c1), var(--v-c2));
-    color: #09090f;
+    background: rgba(255, 255, 255, 0.94);
+    color: #090a0d;
     text-shadow: none;
   }
 
@@ -1049,8 +1062,8 @@
     width: min(560px, 92%);
     height: min(440px, 100%);
     overflow: hidden;
-    mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.78) 10%, black 18%, black 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.78) 10%, black 18%, black 100%);
   }
 
   .chat-track {
@@ -1087,16 +1100,18 @@
   .msg-bubble {
     position: relative;
     max-width: 78%;
-    padding: 9px 14px;
-    border-radius: 18px;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-    font-size: 1.12rem;
-    font-weight: 400;
-    line-height: 1.32;
-    letter-spacing: -0.015em;
+    padding: 9px 15px;
+    border-radius: 19px;
+    font-family: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI Variable Text", "Helvetica Neue", Arial, sans-serif;
+    font-size: 1.07rem;
+    font-weight: 450;
+    line-height: 1.3;
+    letter-spacing: -0.022em;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
     display: flex;
     flex-wrap: wrap;
-    gap: 0 0.27em;
+    gap: 0 0.25em;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     animation: iosBubbleIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     transition: opacity 0.28s ease;
@@ -1141,19 +1156,20 @@
   }
 
   .msg-bubble.older {
-    opacity: 0.78;
+    opacity: 0.94;
   }
 
   .msg-word {
     position: relative;
     z-index: 1;
     color: #ffffff;
-    opacity: 0.42;
+    opacity: 0.48;
     transition: opacity 0.14s ease-out, transform 0.16s ease-out;
   }
 
   .msg-word.lit {
     opacity: 1;
+    color: #ffffff;
   }
 
   .msg-word.speaking {
@@ -1292,13 +1308,13 @@
     }
   }
 
-  /* ---- MINIMAL VERCI BOTTOM DOCK ---- */
-  .verci-dock-wrap {
+  /* ---- MINIMAL CINEMA BOTTOM DOCK ---- */
+  .cinema-dock-wrap {
     position: absolute;
-    bottom: 18px;
+    bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 12;
+    z-index: 40;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1306,78 +1322,88 @@
     transition: opacity 0.25s ease;
   }
 
-  .verci-dock-wrap.hidden {
-    opacity: 0.15;
+  .cinema-dock-wrap.hidden {
+    opacity: 0.34;
   }
 
-  .verci-dock-wrap:hover {
+  .cinema-dock-wrap:hover,
+  .cinema-dock-wrap:focus-within {
     opacity: 1;
   }
 
-  .verci-popover {
-    width: 320px;
-    padding: 12px;
-    border-radius: 14px;
-    background: rgba(16, 16, 26, 0.92);
-    backdrop-filter: blur(24px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+  .cinema-popover {
+    width: 332px;
+    padding: 16px;
+    border-radius: 22px;
+    background: rgba(18, 20, 26, 0.88);
+    backdrop-filter: blur(42px) saturate(180%);
+    -webkit-backdrop-filter: blur(42px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: #d4d4e4;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.9);
   }
 
   .vp-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
   }
 
   .vp-btns {
     display: flex;
-    gap: 4px;
+    gap: 5px;
   }
 
   .vp-chip {
-    padding: 3px 9px;
-    border-radius: 7px;
-    font-size: 0.72rem;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #eef1ff;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
   }
 
   .vp-chip:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.30);
   }
 
-  .verci-dock {
+  .cinema-dock {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 7px 12px;
+    padding: 8px 10px;
     border-radius: 999px;
-    background: rgba(16, 16, 24, 0.78);
-    backdrop-filter: blur(24px);
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    background: rgba(18, 20, 26, 0.68);
+    backdrop-filter: blur(40px) saturate(175%);
+    -webkit-backdrop-filter: blur(40px) saturate(175%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.64), inset 0 1px 0 rgba(255, 255, 255, 0.20);
   }
 
   .vd-track {
     display: flex;
     align-items: center;
-    gap: 8px;
-    max-width: 170px;
+    gap: 9px;
+    max-width: 185px;
+    padding-left: 2px;
   }
 
   .vd-art {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
     object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    flex-shrink: 0;
   }
 
   .vd-meta {
@@ -1394,58 +1420,94 @@
   }
 
   .vd-title {
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 600;
-    color: #f4f4f8;
+    color: #ffffff;
   }
 
   .vd-artist {
-    font-size: 0.66rem;
-    color: #9ca3af;
-  }
-
-  .vd-icon,
-  .vd-hide {
-    border-radius: 999px;
-    font-size: 0.78rem;
-    color: #e4e6f2;
-    padding: 4px 8px;
-  }
-
-  .vd-icon:hover,
-  .vd-hide:hover {
-    background: rgba(255, 255, 255, 0.12);
+    font-size: 0.67rem;
+    color: rgba(255, 255, 255, 0.62);
   }
 
   .vd-themes {
     display: flex;
-    gap: 4px;
-    padding: 2px;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   .vd-themes button {
-    padding: 4px 10px;
+    border: none;
+    background: transparent;
+    padding: 6px 13px;
     border-radius: 999px;
-    font-size: 0.72rem;
-    color: #a1a1b5;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.74);
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .vd-themes button:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.10);
   }
 
   .vd-themes button.active {
-    background: rgba(255, 255, 255, 0.18);
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.94);
+    color: #090a0d;
     font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   }
 
   .vd-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .vd-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.92);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .vd-icon:hover,
+  .vd-icon.active {
+    background: rgba(255, 255, 255, 0.20);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
   }
 
   .vd-hide {
-    background: rgba(255, 255, 255, 0.08);
-    font-size: 0.72rem;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .vd-hide:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.30);
   }
 </style>
