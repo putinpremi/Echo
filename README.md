@@ -154,6 +154,25 @@ Pushing to `main` (or pushing a `v*` tag) also triggers [release.yml](.github/wo
 
 ---
 
+---
+
+<div align="center">
+
+## 🎖️ Special Thanks
+
+# [theogshinigami](https://github.com/theogshinigami)
+
+**UI & Feature Auditor**
+
+*Theogshinigami — UI/UX critic, feature shaper, and the reason Echo looks and feels as good as it does.*
+*My BFF and the backbone of Echo's visual quality.*
+
+[![theogshinigami](https://img.shields.io/badge/UI%20%26%20Feature%20Auditor-theogshinigami-blueviolet?style=for-the-badge&logo=github)](https://github.com/theogshinigami)
+
+</div>
+
+---
+
 <div align="center">
 <sub>Built with Rust &bull; Tauri v2 &bull; Svelte 5 (Beta — PRs Closed)</sub>
 </div>
